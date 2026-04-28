@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мессенджер · FastAPI Демо</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .app {
+            display: flex;
+            gap: 16px;
+            width: 1500px;
+            max-width: 100%;
+            height: 85vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .panel {
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .chats-panel {
+            width: 300px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+        }
+        .messages-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .members-panel {
+            width: 280px;
+            background: #f8f9fa;
+            border-left: 1px solid #e9ecef;
+        }
+        h3 {
+            margin-top: 0;
+            margin-bottom: 16px;
+            font-weight: 500;
+            color: #1e293b;
+        }
+        h4 {
+            margin: 0;
+            font-weight: 500;
+            color: #4b5563;
+            font-size: 0.95rem;
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .section-header h3 {
+            margin-bottom: 0;
+        }
+        .btn-icon {
+            background: #1890ff;
+            color: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+        .btn-icon:hover {
+            background: #096dd9;
+        }
+        .btn-icon-small {
+            width: 28px;
+            height: 28px;
+            font-size: 16px;
+        }
+        .chat-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .chat-item {
+            padding: 12px 16px;
+            margin-bottom: 4px;
+            background: white;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+            transition: all 0.1s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-item:hover {
+            background: #e6f7ff;
+            border-color: #91d5ff;
+        }
+        .chat-item.active {
+            background: #1890ff;
+            color: white;
+            border-color: #1890ff;
+        }
+        .chat-item-actions {
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .chat-item:hover .chat-item-actions {
+            opacity: 1;
+        }
+        .chat-item.active .chat-item-actions {
+            opacity: 1;
+        }
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 4px;
+            font-size: 14px;
+            color: inherit;
+            width: auto;
+            margin: 0;
+        }
+        .action-btn:hover {
+            background: rgba(0,0,0,0.1);
+        }
+        .message-list {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .message {
+            background: white;
+            padding: 12px 16px;
+            border-radius: 16px;
+            border: 1px solid #f1f3f5;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+            position: relative;
+        }
+        .message:hover .message-actions {
+            opacity: 1;
+        }
+        .message-actions {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+            padding-right: 60px;
+        }
+        .message-user {
+            font-weight: 600;
+            color: #0b5e8b;
+        }
+        .message-time {
+            color: #6c757d;
+        }
+        .message-text {
+            color: #1e293b;
+            word-break: break-word;
+        }
+        .empty-state {
+            color: #94a3b8;
+            text-align: center;
+            margin-top: 40px;
+        }
+        .refresh-btn {
+            background: none;
+            border: 1px solid #d9d9d9;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-bottom: 16px;
+        }
+        .refresh-btn:hover {
+            background: #e6f7ff;
+        }
+        select, textarea, button, input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid #d9d9d9;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        button {
+            background: #1890ff;
+            color: white;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #096dd9;
+        }
+        button:disabled {
+            background: #bae0ff;
+            cursor: not-allowed;
+        }
+        .info-row {
+            font-size: 0.9rem;
+            color: #4b5563;
+            margin-bottom: 12px;
+        }
+
+        /* Стили для участников чата */
+        .member-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 20px 0;
+        }
+        .member-item, .user-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid #e9ecef;
+        }
+        .member-actions, .user-actions {
+            display: flex;
+            gap: 4px;
+        }
+        .add-member-section {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #e9ecef;
+        }
+
+        /* Модальное окно */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            width: 400px;
+            max-width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        .modal h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: #1e293b;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .modal-buttons button {
+            margin-bottom: 0;
+        }
+        .btn-secondary {
+            background: #f1f3f5;
+            color: #1e293b;
+            border: 1px solid #d9d9d9;
+        }
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+        .error-message {
+            color: #dc3545;
+            font-size: 0.9rem;
+            margin-top: -8px;
+            margin-bottom: 12px;
+            display: none;
+        }
+        .error-message.active {
+            display: block;
+        }
+        .success-message {
+            color: #28a745;
+            font-size: 0.9rem;
+            margin-top: -8px;
+            margin-bottom: 12px;
+            display: none;
+        }
+        .success-message.active {
+            display: block;
+        }
+
+        /* Список пользователей в модалке */
+        .user-select-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 16px;
+        }
+        .user-select-item {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .user-select-item:hover {
+            background: #f0f2f5;
+        }
+        .user-select-item input {
+            width: auto;
+            margin: 0 12px 0 0;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <!-- Левая панель -->
+    <div class="panel chats-panel">
+        <div class="section-header">
+            <h3>💬 Чаты</h3>
+            <button class="btn-icon btn-icon-small" id="newChatBtn" title="Создать чат">➕</button>
+        </div>
+        <button class="refresh-btn" id="refreshChatsBtn">🔄 Обновить</button>
+        <ul class="chat-list" id="chatList">
+            <li style="color:#94a3b8; padding:12px;">Загрузка...</li>
+        </ul>
+
+        <div class="section-header" style="margin-top: 20px;">
+            <h4>👥 Все пользователи</h4>
+            <button class="btn-icon btn-icon-small" id="newUserBtnSide" title="Добавить пользователя">➕</button>
+        </div>
+        <div id="allUsersList"></div>
+    </div>
+
+    <!-- Центральная панель -->
+    <div class="panel messages-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 id="currentChatTitle">📨 Выберите чат</h3>
+            <button class="refresh-btn" id="refreshMessagesBtn" style="margin-bottom:0;">🔄</button>
+        </div>
+
+        <div style="margin-bottom: 20px; padding: 16px; background: #f8f9fa; border-radius: 12px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 500;">✏️ Новое сообщение</label>
+            <div style="display: flex; gap: 8px; align-items: flex-start;">
+                <div style="display: flex; gap: 4px; width: 200px;">
+                    <select id="userSelect" style="flex: 1; margin-bottom: 0;">
+                        <option value="">Выберите...</option>
+                    </select>
+                    <button class="btn-icon btn-icon-small" id="newUserBtnMessage" title="Добавить пользователя" style="width: 36px; height: 36px;">➕</button>
+                </div>
+                <input type="text" id="messageText" placeholder="Текст сообщения..." style="flex: 1; margin-bottom: 0;">
+                <button id="sendMessageBtn" disabled style="width: auto; padding: 10px 20px; margin-bottom: 0;">📤</button>
+            </div>
+        </div>
+
+        <div class="message-list" id="messageList">
+            <div class="empty-state">Нет сообщений или чат не выбран</div>
+        </div>
+    </div>
+
+    <!-- Правая панель -->
+    <div class="panel members-panel">
+        <div class="section-header">
+            <h3>👥 Участники чата</h3>
+            <button class="btn-icon btn-icon-small" id="addMemberBtn" title="Добавить участника" disabled>➕</button>
+        </div>
+        <div class="info-row" id="selectedChatInfo">Чат не выбран</div>
+
+        <ul class="member-list" id="memberList">
+            <li style="color:#94a3b8; padding:12px;">Выберите чат</li>
+        </ul>
+
+        <button class="refresh-btn" id="refreshAllBtn" style="width:100%; margin-top:20px;">🔄 Обновить всё</button>
+        <p style="font-size:0.8rem; color:#888; margin-top:16px;">
+            API: <span id="apiBaseDisplay">http://localhost:8000</span>
+        </p>
+    </div>
+</div>
+
+<!-- Модальное окно чата -->
+<div class="modal-overlay" id="chatModal">
+    <div class="modal">
+        <h2 id="chatModalTitle">➕ Создать новый чат</h2>
+        <form id="chatForm" onsubmit="return false;">
+            <input type="hidden" id="chatId">
+            <label>Название чата</label>
+            <input type="text" id="chatName" placeholder="Семейный чат" required maxlength="100">
+            <div class="error-message" id="chatError"></div>
+            <div class="modal-buttons">
+                <button type="submit" id="saveChatBtn">Сохранить</button>
+                <button type="button" class="btn-secondary" id="cancelChatBtn">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модальное окно пользователя -->
+<div class="modal-overlay" id="userModal">
+    <div class="modal">
+        <h2 id="userModalTitle">👤 Добавить пользователя</h2>
+        <form id="userForm" onsubmit="return false;">
+            <input type="hidden" id="userId">
+            <label>Имя пользователя</label>
+            <input type="text" id="username" placeholder="alice" required maxlength="50" pattern="[a-zA-Z0-9_]+">
+            <div class="error-message" id="userError"></div>
+            <div class="success-message" id="userSuccess"></div>
+            <div class="modal-buttons">
+                <button type="submit" id="saveUserBtn">Сохранить</button>
+                <button type="button" class="btn-secondary" id="cancelUserBtn">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модальное окно добавления участников -->
+<div class="modal-overlay" id="addMembersModal">
+    <div class="modal">
+        <h2>➕ Добавить участников</h2>
+        <p id="addMembersChatName"></p>
+        <div class="user-select-list" id="availableUsersList"></div>
+        <div class="error-message" id="addMembersError"></div>
+        <div class="modal-buttons">
+            <button type="button" id="addSelectedUsersBtn">Добавить выбранных</button>
+            <button type="button" class="btn-secondary" id="cancelAddMembersBtn">Отмена</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно сообщения -->
+<div class="modal-overlay" id="messageModal">
+    <div class="modal">
+        <h2>✏️ Редактировать сообщение</h2>
+        <form id="messageForm" onsubmit="return false;">
+            <input type="hidden" id="editMessageId">
+            <label>Текст сообщения</label>
+            <textarea id="editMessageText" required rows="4"></textarea>
+            <div class="error-message" id="messageError"></div>
+            <div class="modal-buttons">
+                <button type="submit" id="saveMessageBtn">Сохранить</button>
+                <button type="button" class="btn-secondary" id="cancelMessageBtn">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function(){
+        const API_BASE = 'http://localhost:8000';
+        document.getElementById('apiBaseDisplay').textContent = API_BASE;
+
+        let currentChatId = null;
+        let allUsers = new Map();
+        let chatMembers = new Map();
+        let chatsList = [];
+        let currentMessages = [];
+
+        const chatListEl = document.getElementById('chatList');
+        const messageListEl = document.getElementById('messageList');
+        const currentChatTitle = document.getElementById('currentChatTitle');
+        const selectedChatInfo = document.getElementById('selectedChatInfo');
+        const userSelect = document.getElementById('userSelect');
+        const messageText = document.getElementById('messageText');
+        const sendBtn = document.getElementById('sendMessageBtn');
+        const memberListEl = document.getElementById('memberList');
+        const addMemberBtn = document.getElementById('addMemberBtn');
+        const allUsersList = document.getElementById('allUsersList');
+
+        function formatTime(isoString) {
+            if (!isoString) return '';
+            return new Date(isoString).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        async function apiRequest(endpoint, options = {}) {
+            const url = `${API_BASE}${endpoint}`;
+            const response = await fetch(url, {
+                headers: { 'Content-Type': 'application/json' },
+                ...options
+            });
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Ошибка ${response.status}: ${errorText}`);
+            }
+            return response.json();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function loadAllUsers() {
+            try {
+                const users = await apiRequest('/users');
+                allUsers.clear();
+                users.forEach(u => allUsers.set(u.id, u));
+                renderAllUsersList();
+            } catch (err) {
+                console.error('Ошибка загрузки пользователей:', err);
+            }
+        }
+
+        function renderAllUsersList() {
+            if (allUsers.size === 0) {
+                allUsersList.innerHTML = '<div style="color:#94a3b8; padding:12px;">Нет пользователей</div>';
+                return;
+            }
+            const items = Array.from(allUsers.values())
+                .map(u => `
+                    <div class="user-item">
+                        <span>${escapeHtml(u.username)}</span>
+                        <div class="user-actions">
+                            <button class="action-btn" onclick="editUser(${u.id})">✏️</button>
+                            <button class="action-btn" onclick="deleteUser(${u.id})">🗑️</button>
+                        </div>
+                    </div>
+                `).join('');
+            allUsersList.innerHTML = items;
+        }
+
+        async function loadChats() {
+            try {
+                const chats = await apiRequest('/chats');
+                chatsList = chats;
+                renderChatList();
+            } catch (err) {
+                console.error('Ошибка загрузки чатов:', err);
+                chatListEl.innerHTML = '<li style="color:#c00; padding:12px;">Ошибка загрузки</li>';
+            }
+        }
+
+        function renderChatList() {
+            if (!chatsList.length) {
+                chatListEl.innerHTML = '<li style="color:#94a3b8; padding:12px;">Нет чатов</li>';
+                return;
+            }
+            const items = chatsList.map(chat => {
+                const activeClass = (currentChatId === chat.id) ? 'active' : '';
+                const name = chat.name || `Чат #${chat.id}`;
+                return `
+                    <li class="chat-item ${activeClass}">
+                        <span style="flex:1; cursor:pointer;" onclick="selectChat(${chat.id})">${escapeHtml(name)}</span>
+                        <div class="chat-item-actions">
+                            <button class="action-btn" onclick="editChat(${chat.id})">✏️</button>
+                            <button class="action-btn" onclick="deleteChat(${chat.id})">🗑️</button>
+                        </div>
+                    </li>
+                `;
+            }).join('');
+            chatListEl.innerHTML = items;
+        }
+
+        async function loadChatMembers(chatId) {
+            if (!chatId) return;
+            try {
+                const members = await apiRequest(`/chats/${chatId}/members`);
+                chatMembers.clear();
+                members.forEach(m => chatMembers.set(m.id, m));
+                renderMemberList();
+                renderUserSelect();
+                updateAddMemberButton();
+            } catch (err) {
+                console.error('Ошибка загрузки участников:', err);
+            }
+        }
+
+        function renderMemberList() {
+            if (chatMembers.size === 0) {
+                memberListEl.innerHTML = '<li style="color:#94a3b8; padding:12px;">Нет участников</li>';
+                return;
+            }
+            const items = Array.from(chatMembers.values())
+                .map(u => `
+                    <li class="member-item">
+                        <span>${escapeHtml(u.username)}</span>
+                        <div class="member-actions">
+                            <button class="action-btn" onclick="removeMember(${u.id})" title="Удалить из чата">❌</button>
+                        </div>
+                    </li>
+                `).join('');
+            memberListEl.innerHTML = items;
+        }
+
+        function renderUserSelect() {
+            if (chatMembers.size === 0) {
+                userSelect.innerHTML = '<option value="">Нет участников</option>';
+                return;
+            }
+            const options = Array.from(chatMembers.values())
+                .map(u => `<option value="${u.id}">${escapeHtml(u.username)}</option>`)
+                .join('');
+            userSelect.innerHTML = options;
+        }
+
+        function updateAddMemberButton() {
+            addMemberBtn.disabled = !currentChatId;
+        }
+
+        async function loadMessages(chatId) {
+            if (!chatId) return;
+            try {
+                const messages = await apiRequest(`/chats/${chatId}/messages`);
+                currentMessages = messages;
+                renderMessages(messages);
+            } catch (err) {
+                console.error('Ошибка загрузки сообщений:', err);
+                messageListEl.innerHTML = '<div class="empty-state" style="color:#c00;">Ошибка загрузки сообщений</div>';
+            }
+        }
+
+        function renderMessages(messages) {
+            if (!messages || messages.length === 0) {
+                messageListEl.innerHTML = '<div class="empty-state">Нет сообщений</div>';
+                return;
+            }
+            const items = messages.map(msg => {
+                const user = allUsers.get(msg.user_id) || chatMembers.get(msg.user_id);
+                const userName = user ? user.username : `User ${msg.user_id}`;
+                const time = msg.timestamp ? formatTime(msg.timestamp) : '';
+                return `
+                    <div class="message">
+                        <div class="message-actions">
+                            <button class="action-btn" onclick="editMessage(${msg.id})">✏️</button>
+                            <button class="action-btn" onclick="deleteMessage(${msg.id})">🗑️</button>
+                        </div>
+                        <div class="message-header">
+                            <span class="message-user">${escapeHtml(userName)}</span>
+                            <span class="message-time">${time}</span>
+                        </div>
+                        <div class="message-text">${escapeHtml(msg.text || '')}</div>
+                    </div>
+                `;
+            }).join('');
+            messageListEl.innerHTML = items;
+        }
+
+        window.selectChat = async function(chatId) {
+            currentChatId = chatId;
+            const chat = chatsList.find(c => c.id === chatId);
+            const name = chat ? chat.name : `Чат #${chatId}`;
+
+            currentChatTitle.textContent = `📨 ${escapeHtml(name)}`;
+            selectedChatInfo.textContent = `Чат: ${escapeHtml(name)}`;
+            sendBtn.disabled = false;
+            addMemberBtn.disabled = false;
+
+            renderChatList();
+            await loadChatMembers(chatId);
+            await loadMessages(chatId);
+        };
+
+        window.removeMember = async function(userId) {
+            if (!currentChatId) return;
+            if (!confirm('Удалить пользователя из чата?')) return;
+
+            try {
+                await apiRequest(`/chats/${currentChatId}/members/${userId}`, { method: 'DELETE' });
+                await loadChatMembers(currentChatId);
+                await loadMessages(currentChatId);
+            } catch (err) {
+                console.error('Ошибка удаления участника:', err);
+                alert('Не удалось удалить участника');
+            }
+        };
+
+        async function showAddMembersModal() {
+            if (!currentChatId) return;
+
+            const chat = chatsList.find(c => c.id === currentChatId);
+            addMembersChatName.textContent = `Добавить участников в чат "${chat?.name || currentChatId}"`;
+
+            const availableUsers = Array.from(allUsers.values())
+                .filter(u => !chatMembers.has(u.id));
+
+            if (availableUsers.length === 0) {
+                availableUsersList.innerHTML = '<div style="padding:20px; text-align:center; color:#94a3b8;">Все пользователи уже в чате</div>';
+            } else {
+                availableUsersList.innerHTML = availableUsers.map(u => `
+                    <label class="user-select-item">
+                        <input type="checkbox" value="${u.id}">
+                        <span>${escapeHtml(u.username)}</span>
+                    </label>
+                `).join('');
+            }
+
+            document.getElementById('addMembersError').classList.remove('active');
+            document.getElementById('addMembersModal').classList.add('active');
+        }
+
+        async function addSelectedMembers() {
+            const checkboxes = document.getElementById('availableUsersList').querySelectorAll('input[type="checkbox"]:checked');
+            const selectedIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+            if (selectedIds.length === 0) {
+                document.getElementById('addMembersError').textContent = 'Выберите хотя бы одного пользователя';
+                document.getElementById('addMembersError').classList.add('active');
+                return;
+            }
+
+            const btn = document.getElementById('addSelectedUsersBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Добавление...';
+
+            try {
+                await apiRequest(`/chats/${currentChatId}/members`, {
+                    method: 'POST',
+                    body: JSON.stringify(selectedIds)
+                });
+
+                document.getElementById('addMembersModal').classList.remove('active');
+                await loadChatMembers(currentChatId);
+            } catch (err) {
+                console.error('Ошибка добавления участников:', err);
+                document.getElementById('addMembersError').textContent = err.message;
+                document.getElementById('addMembersError').classList.add('active');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Добавить выбранных';
+            }
+        }
+
+        window.editChat = function(id) {
+            const chat = chatsList.find(c => c.id === id);
+            if (!chat) return;
+
+            document.getElementById('chatModalTitle').textContent = '✏️ Редактировать чат';
+            document.getElementById('chatId').value = id;
+            document.getElementById('chatName').value = chat.name || '';
+            document.getElementById('chatError').classList.remove('active');
+            document.getElementById('chatModal').classList.add('active');
+        };
+
+        async function saveChat() {
+            const id = document.getElementById('chatId').value;
+            const name = document.getElementById('chatName').value.trim();
+            if (!name) {
+                document.getElementById('chatError').textContent = 'Введите название';
+                document.getElementById('chatError').classList.add('active');
+                return;
+            }
+
+            const btn = document.getElementById('saveChatBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Сохранение...';
+
+            try {
+                if (id) {
+                    await apiRequest(`/chats/${id}`, { method: 'PUT', body: JSON.stringify({ name }) });
+                    await loadChats();
+                } else {
+                    const newChat = await apiRequest('/chats', { method: 'POST', body: JSON.stringify({ name }) });
+                    await loadChats();
+                    selectChat(newChat.id);
+                }
+                closeChatModal();
+            } catch (err) {
+                document.getElementById('chatError').textContent = err.message;
+                document.getElementById('chatError').classList.add('active');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Сохранить';
+            }
+        }
+
+        window.deleteChat = async function(id) {
+            if (!confirm('Удалить чат?')) return;
+
+            try {
+                await apiRequest(`/chats/${id}`, { method: 'DELETE' });
+                if (currentChatId === id) {
+                    currentChatId = null;
+                    currentChatTitle.textContent = '📨 Выберите чат';
+                    selectedChatInfo.textContent = 'Чат не выбран';
+                    sendBtn.disabled = true;
+                    addMemberBtn.disabled = true;
+                    memberListEl.innerHTML = '<li style="color:#94a3b8;">Чат не выбран</li>';
+                    messageListEl.innerHTML = '<div class="empty-state">Чат удалён</div>';
+                }
+                await loadChats();
+            } catch (err) {
+                alert('Ошибка: ' + err.message);
+            }
+        };
+
+        window.editUser = function(id) {
+            const user = allUsers.get(id);
+            if (!user) return;
+
+            document.getElementById('userModalTitle').textContent = '✏️ Редактировать';
+            document.getElementById('userId').value = id;
+            document.getElementById('username').value = user.username || '';
+            document.getElementById('userError').classList.remove('active');
+            document.getElementById('userSuccess').classList.remove('active');
+            document.getElementById('userModal').classList.add('active');
+        };
+
+        function openUserModalForCreate() {
+            document.getElementById('userModalTitle').textContent = '👤 Добавить пользователя';
+            document.getElementById('userId').value = '';
+            document.getElementById('username').value = '';
+            document.getElementById('userError').classList.remove('active');
+            document.getElementById('userSuccess').classList.remove('active');
+            document.getElementById('userModal').classList.add('active');
+        }
+
+        async function saveUser() {
+            const id = document.getElementById('userId').value;
+            const name = document.getElementById('username').value.trim();
+            if (!name) {
+                document.getElementById('userError').textContent = 'Введите имя';
+                document.getElementById('userError').classList.add('active');
+                return;
+            }
+
+            const btn = document.getElementById('saveUserBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Сохранение...';
+
+            try {
+                if (id) {
+                    await apiRequest(`/users/${id}`, { method: 'PUT', body: JSON.stringify({ username: name }) });
+                    document.getElementById('userSuccess').textContent = 'Обновлён!';
+                } else {
+                    await apiRequest('/users', { method: 'POST', body: JSON.stringify({ username: name }) });
+                    document.getElementById('userSuccess').textContent = 'Создан!';
+                }
+                document.getElementById('userSuccess').classList.add('active');
+                await loadAllUsers();
+                if (currentChatId) await loadChatMembers(currentChatId);
+                setTimeout(() => closeUserModal(), 1000);
+            } catch (err) {
+                document.getElementById('userError').textContent = err.message;
+                document.getElementById('userError').classList.add('active');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Сохранить';
+            }
+        }
+
+        window.deleteUser = async function(id) {
+            if (!confirm('Удалить пользователя?')) return;
+
+            try {
+                await apiRequest(`/users/${id}`, { method: 'DELETE' });
+                await loadAllUsers();
+                if (currentChatId) {
+                    await loadChatMembers(currentChatId);
+                    await loadMessages(currentChatId);
+                }
+            } catch (err) {
+                alert('Ошибка: ' + err.message);
+            }
+        };
+
+        window.editMessage = function(id) {
+            const msg = currentMessages.find(m => m.id === id);
+            if (!msg) return;
+
+            document.getElementById('editMessageId').value = id;
+            document.getElementById('editMessageText').value = msg.text || '';
+            document.getElementById('messageError').classList.remove('active');
+            document.getElementById('messageModal').classList.add('active');
+        };
+
+        async function saveMessage() {
+            const text = document.getElementById('editMessageText').value.trim();
+            if (!text) {
+                document.getElementById('messageError').textContent = 'Введите текст';
+                document.getElementById('messageError').classList.add('active');
+                return;
+            }
+
+            const btn = document.getElementById('saveMessageBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Сохранение...';
+
+            try {
+                await apiRequest(`/messages/${document.getElementById('editMessageId').value}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ text })
+                });
+                closeMessageModal();
+                if (currentChatId) await loadMessages(currentChatId);
+            } catch (err) {
+                document.getElementById('messageError').textContent = err.message;
+                document.getElementById('messageError').classList.add('active');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Сохранить';
+            }
+        }
+
+        window.deleteMessage = async function(id) {
+            if (!confirm('Удалить сообщение?')) return;
+
+            try {
+                await apiRequest(`/messages/${id}`, { method: 'DELETE' });
+                if (currentChatId) await loadMessages(currentChatId);
+            } catch (err) {
+                alert('Ошибка: ' + err.message);
+            }
+        };
+
+        async function sendMessage() {
+            if (!currentChatId) return;
+            const uid = parseInt(userSelect.value);
+            const text = messageText.value.trim();
+            if (!uid || !text) return;
+
+            sendBtn.disabled = true;
+            sendBtn.textContent = '⏳';
+
+            try {
+                await apiRequest(`/chats/${currentChatId}/messages`, {
+                    method: 'POST',
+                    body: JSON.stringify({ user_id: uid, text })
+                });
+                messageText.value = '';
+                await loadMessages(currentChatId);
+            } catch (err) {
+                alert('Ошибка: ' + err.message);
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = '📤';
+            }
+        }
+
+        function openChatModalForCreate() {
+            document.getElementById('chatModalTitle').textContent = '➕ Создать чат';
+            document.getElementById('chatId').value = '';
+            document.getElementById('chatName').value = '';
+            document.getElementById('chatError').classList.remove('active');
+            document.getElementById('chatModal').classList.add('active');
+        }
+
+        function closeChatModal() {
+            document.getElementById('chatModal').classList.remove('active');
+        }
+
+        function closeUserModal() {
+            document.getElementById('userModal').classList.remove('active');
+        }
+
+        function closeMessageModal() {
+            document.getElementById('messageModal').classList.remove('active');
+        }
+
+        async function init() {
+            await loadAllUsers();
+            await loadChats();
+
+            // Кнопки создания чата
+            document.getElementById('newChatBtn').addEventListener('click', openChatModalForCreate);
+            document.getElementById('cancelChatBtn').addEventListener('click', closeChatModal);
+            document.getElementById('saveChatBtn').addEventListener('click', saveChat);
+
+            // Кнопки создания пользователя (две кнопки!)
+            document.getElementById('newUserBtnSide').addEventListener('click', openUserModalForCreate);
+            document.getElementById('newUserBtnMessage').addEventListener('click', openUserModalForCreate);
+            document.getElementById('cancelUserBtn').addEventListener('click', closeUserModal);
+            document.getElementById('saveUserBtn').addEventListener('click', saveUser);
+
+            // Участники
+            document.getElementById('addMemberBtn').addEventListener('click', showAddMembersModal);
+            document.getElementById('cancelAddMembersBtn').addEventListener('click', () => document.getElementById('addMembersModal').classList.remove('active'));
+            document.getElementById('addSelectedUsersBtn').addEventListener('click', addSelectedMembers);
+
+            // Сообщения
+            document.getElementById('cancelMessageBtn').addEventListener('click', closeMessageModal);
+            document.getElementById('saveMessageBtn').addEventListener('click', saveMessage);
+
+            // Обновление
+            document.getElementById('refreshChatsBtn').addEventListener('click', loadChats);
+            document.getElementById('refreshMessagesBtn').addEventListener('click', () => currentChatId && loadMessages(currentChatId));
+            document.getElementById('refreshAllBtn').addEventListener('click', async () => {
+                await loadAllUsers();
+                await loadChats();
+                if (currentChatId) {
+                    await loadChatMembers(currentChatId);
+                    await loadMessages(currentChatId);
+                }
+            });
+
+            // Отправка сообщения
+            sendBtn.addEventListener('click', sendMessage);
+            messageText.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendMessage();
+            });
+
+            // Закрытие модалок по фону
+            ['chatModal', 'userModal', 'addMembersModal', 'messageModal'].forEach(id => {
+                document.getElementById(id).addEventListener('click', (e) => {
+                    if (e.target === e.currentTarget) e.currentTarget.classList.remove('active');
+                });
+            });
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
